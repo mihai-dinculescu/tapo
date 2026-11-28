@@ -37,6 +37,14 @@ updates:
           - "*"
         update-types:
           - "patch"
+  - package-ecosystem: "docker"
+    directory: "/tapo-mcp"
+    schedule:
+      interval: "daily"
+    commit-message:
+      prefix: "chore"
+      prefix-development: "chore"
+      include: "scope"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

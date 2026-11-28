@@ -18,6 +18,15 @@ file. This change log follows the conventions of
 
 ## [MCP Unreleased][Unreleased]
 
+### Added
+
+- Container image: each image is now signed by the GitHub Actions workflow that builds it. `gh attestation verify oci://ghcr.io/mihai-dinculescu/tapo-mcp:<tag> --repo mihai-dinculescu/tapo` checks that an image was built from this repository.
+- Container image: now comes with an SBOM, and the server binary lists the crates it was built from, so vulnerability scanners can see what is inside.
+
+### Changed
+
+- Container image: the user is now set by number (`65532`), so a Kubernetes pod with `runAsNonRoot: true` starts without also setting `runAsUser`. It used to fail with `image has non-numeric user (nonroot), cannot verify user is non-root`.
+
 ## [MCP v0.7.0][tapo-mcp-v0.7.0] - 2026-11-12
 
 ### Added

@@ -12,8 +12,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  packages: write
 
 env:
   REGISTRY: ghcr.io
@@ -86,6 +84,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     needs: [checks, checks_min_ver]
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -122,6 +123,7 @@ jobs:
           platforms: ${{ matrix.platform }}
           push: ${{ github.event_name != 'pull_request' }}
           labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
           cache-from: type=gha,scope=${{ matrix.platform }}
           cache-to: type=gha,scope=${{ matrix.platform }},mode=max
           outputs: ${{ github.event_name != 'pull_request' && format('type=image,name={0}/{1},push-by-digest=true,name-canonical=true,push=true', env.REGISTRY, env.IMAGE_NAME) || '' }}
@@ -153,6 +155,16 @@ jobs:
     runs-on: ubuntu-24.04
     if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v')
     needs: build
+    # One publish per ref at a time, so the digest read back from the tag is
+    # the one this run pushed.
+    concurrency:
+      group: publish-ghcr-${{ github.ref }}
+    permissions:
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.inspect.outputs.digest }}
     steps:
       - name: Download digests
         uses: actions/download-artifact@v8
@@ -190,14 +202,45 @@ jobs:
             $(printf '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@sha256:%s ' *)
 
       - name: Inspect image
+        id: inspect
         run: |
-          docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
+          image=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.meta.outputs.version }}
+          docker buildx imagetools inspect "$image"
+          echo "digest=$(docker buildx imagetools inspect "$image" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
+
+      # Signed proof that this workflow built the image. Verify with
+      # `gh attestation verify oci://<image> --repo <owner>/<repo>`.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.inspect.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+  scan:
+    name: MCP / Scan image
+    runs-on: ubuntu-24.04
+    needs: publish-ghcr
+    steps:
+      # Fails on high and critical vulnerabilities that have a fix. It does not
+      # block publishing.
+      - name: Scan image
+        uses: anchore/scan-action@v7
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ needs.publish-ghcr.outputs.digest }}
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
 
   publish-mcp-registry:
     name: MCP / Publish to MCP Registry
     runs-on: ubuntu-24.04
     if: startsWith(github.ref, 'refs/tags/tapo-mcp-v')
     needs: publish-ghcr
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
 

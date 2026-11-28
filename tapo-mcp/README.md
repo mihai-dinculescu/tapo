@@ -143,6 +143,9 @@ Incoming W3C trace context is honoured. When the request's `params._meta` has a 
 ```bash
 docker run --rm \
   --network host \
+  --read-only \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
   -e TAPO_MCP_USERNAME="you@example.com" \
   -e TAPO_MCP_PASSWORD="<YOUR_TAPO_PASSWORD>" \
   -e TAPO_MCP_CAMERA_USERNAME="<YOUR_CAMERA_ACCOUNT_USERNAME>" \
@@ -155,6 +158,16 @@ docker run --rm \
 > **Note:** The image binds to `0.0.0.0:3000`, so `TAPO_MCP_API_KEY` is required — the server refuses to start on a non-loopback address without it (see [Network exposure](#network-exposure)). To reach the server by hostname or LAN IP rather than loopback, also set `TAPO_MCP_ALLOWED_HOSTS`. To get [snapshot links](#snapshot-links), add `-e TAPO_MCP_PUBLIC_URL="https://tapo.example.com"`.
 
 > **Note:** `--network host` is required so the container can reach Tapo devices on your local network via UDP broadcast for discovery. On macOS and Windows, `--network host` is not supported — you can use `-p 3000:3000` instead, but device discovery won't work as Docker Desktop runs containers inside a VM without LAN access.
+
+> **Note:** `--read-only`, `--cap-drop ALL` and `--security-opt no-new-privileges` are optional hardening. The server runs as a non-root user, writes nothing to disk and needs no Linux capabilities.
+
+### Verifying the image
+
+Each image is signed by the GitHub Actions workflow that builds it. To check that an image was built from this repository, use the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify oci://ghcr.io/mihai-dinculescu/tapo-mcp:latest --repo mihai-dinculescu/tapo
+```
 
 ### Kubernetes
 
@@ -226,6 +239,15 @@ spec:
                 configMapKeyRef:
                   name: tapo-mcp-config
                   key: TAPO_MCP_DISCOVERY_TARGET
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
           livenessProbe:
             httpGet:
               path: /livez
