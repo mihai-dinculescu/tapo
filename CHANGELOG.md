@@ -8,20 +8,21 @@ file. This change log follows the conventions of
 
 ### Added
 
-- `ColorLightHandler`: added support for the L531 color light bulb, which is now discovered as a `Color Light` and listed with the L430C, L430P, L530, L535 and L630.
+- `ApiClient`: added the `l531` builder for the L531 bulb. It is served by `ColorLightHandler`, like the L530, L535 and L630, and is recognised by `ApiClient::discover_devices`. (thanks to @raymondlo84)
 - Lights, light strips, plugs, power strips and hubs (H100, H110): added `get_cloud_connection_state`, which returns whether the device is connected to the Tapo cloud as `CloudConnectionStateResult`: `Connected`, `Disconnected`, `Connecting`, `Disconnecting`, or `Unknown` with the device's status code. A device that has lost its internet connection reports `Connecting` until the connection is back, and can take a few minutes to notice either change.
 
 ## [Python Unreleased][Unreleased]
 
 ### Added
 
+- `ApiClient`: added the `l531` builder for the L531 bulb. It is served by `ColorLightHandler`, like the L530, L535 and L630, and is recognised by `ApiClient.discover_devices`. (thanks to @raymondlo84)
 - Lights, light strips, plugs, power strips and hubs (H100, H110): added `get_cloud_connection_state`, which returns whether the device is connected to the Tapo cloud as `CloudConnectionStateResult`: a `status` of `CloudConnectionStatus` (`Connected`, `Disconnected`, `Connecting`, `Disconnecting` or `Unknown`), with the device's status `code` when unknown. A device that has lost its internet connection reports `Connecting` until the connection is back, and can take a few minutes to notice either change.
 
 ## [MCP Unreleased][Unreleased]
 
 ### Added
 
-- `list_devices`, `get_device_state`, `control_device`: added support for the L531 color light bulb. It is now listed as a `Color Light`, like the L530, L535 and L630.
+- `list_devices`, `get_device_state`, `control_device`: added support for the L531 bulb, with the same capabilities as the L530. (thanks to @raymondlo84)
 - Container image: each image is now signed by the GitHub Actions workflow that builds it. `gh attestation verify oci://ghcr.io/mihai-dinculescu/tapo-mcp:<tag> --repo mihai-dinculescu/tapo` checks that an image was built from this repository.
 - Container image: now comes with an SBOM, and the server binary lists the crates it was built from, so vulnerability scanners can see what is inside.
 
