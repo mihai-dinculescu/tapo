@@ -8,6 +8,7 @@ use tracing::field::Empty;
 
 use crate::config::AppConfig;
 use crate::device_locks::DeviceLocks;
+use crate::discovery::DeviceCache;
 use crate::errors::TapoMcpError;
 use crate::models::{GetCapability, SnapshotResult, TakeSnapshotParams};
 use crate::requests;
@@ -17,6 +18,7 @@ use crate::telemetry::run_in_span;
 
 pub async fn take_snapshot(
     config: &AppConfig,
+    devices: &DeviceCache,
     locks: &DeviceLocks,
     snapshots: &SnapshotStore,
     params: TakeSnapshotParams,
@@ -30,27 +32,27 @@ pub async fn take_snapshot(
         .as_deref()
         .ok_or(TapoMcpError::CameraCredentialsMissing)?;
 
-    let snapshot =
-        requests::with_device(
-            config,
-            locks,
-            &params.id,
-            &params.ip,
-            async |checked| match checked {
-                CheckedDevice::Parent(DiscoveryResult::Camera { handler, .. }) => {
-                    capture_snapshot(handler.get_snapshot(camera_username, camera_password)).await
-                }
-                CheckedDevice::Parent(DiscoveryResult::CameraPtz { handler, .. }) => {
-                    capture_snapshot(handler.get_snapshot(camera_username, camera_password)).await
-                }
-                _ => Err(TapoMcpError::WrongDeviceType {
-                    id: params.id.clone(),
-                    capability: GetCapability::Snapshot.name().to_string(),
-                    expected: "a camera".to_string(),
-                }),
-            },
-        )
-        .await?;
+    let snapshot = requests::with_device(
+        config,
+        devices,
+        locks,
+        &params.id,
+        &params.ip,
+        async |checked| match checked {
+            CheckedDevice::Parent(DiscoveryResult::Camera { handler, .. }) => {
+                capture_snapshot(handler.get_snapshot(camera_username, camera_password)).await
+            }
+            CheckedDevice::Parent(DiscoveryResult::CameraPtz { handler, .. }) => {
+                capture_snapshot(handler.get_snapshot(camera_username, camera_password)).await
+            }
+            _ => Err(TapoMcpError::WrongDeviceType {
+                id: params.id.clone(),
+                capability: GetCapability::Snapshot.name().to_string(),
+                expected: "a camera".to_string(),
+            }),
+        },
+    )
+    .await?;
 
     let captured_at = Utc::now();
     let size_bytes = snapshot.data.len();

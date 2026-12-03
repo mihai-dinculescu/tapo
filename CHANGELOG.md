@@ -29,7 +29,11 @@ file. This change log follows the conventions of
 ### Changed
 
 - Container image: the user is now set by number (`65532`), so a Kubernetes pod with `runAsNonRoot: true` starts without also setting `runAsUser`. It used to fail with `image has non-numeric user (nonroot), cannot verify user is non-root`.
+- `get_device_state`, `control_device`, `take_snapshot`: a call made before a device discovery has succeeded since the server started now fails at once with a "discovery unavailable" error. It used to wait for a running discovery to finish and then look for the device itself.
 
+### Security
+
+- `get_device_state`, `control_device`, `take_snapshot`: now refuse an `ip` that is not the `ip` of a device under `devices` in the `list_devices` result, and contact nothing. A client could make the server look for a device at any IP address, and log in to whatever answered there.
 ## [MCP v0.7.0][tapo-mcp-v0.7.0] - 2026-11-12
 
 ### Added

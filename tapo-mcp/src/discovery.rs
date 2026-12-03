@@ -43,6 +43,25 @@ impl DeviceCache {
         }
     }
 
+    /// Checks that `ip` is the IP address of a device in the latest successful
+    /// discovery, which is the only place a tool call may contact. A child device
+    /// is reached at its parent's IP address, so the parents cover the children.
+    ///
+    /// The IP addresses under `unsupported` and `errors` do not count: no tool can
+    /// use a device listed there, and an error can carry the discovery target.
+    pub(crate) fn ensure_listed(&self, ip: &str) -> Result<(), TapoMcpError> {
+        if self.get()?.devices.iter().any(|device| device.ip == ip) {
+            return Ok(());
+        }
+
+        Err(TapoMcpError::InvalidParameter {
+            name: "ip".to_string(),
+            message: format!(
+                "'{ip}' is not the `ip` of a device under `devices` in the list_devices result, so nothing was contacted. Call list_devices once and use an `id` and `ip` from its `devices`; a device that joined or changed its IP address after `discovered_at` is listed after the next refresh"
+            ),
+        })
+    }
+
     /// Applies the outcome of one discovery run. A failure never replaces a previous
     /// success, since a stale list beats no list; it is attached to that list as
     /// `refresh_error` instead, until the next success replaces the list.
@@ -113,6 +132,7 @@ mod tests {
     use chrono::Utc;
 
     use super::*;
+    use crate::models::{Device, DiscoveryError, UnsupportedDevice};
 
     fn devices_list() -> DevicesList {
         DevicesList {
@@ -166,6 +186,57 @@ mod tests {
         let devices = cache.get().unwrap();
         assert_eq!(devices.discovered_at, discovered_at);
         assert_eq!(devices.refresh_error.as_deref(), Some("boom"));
+    }
+
+    #[test]
+    fn listed_ip_is_accepted() {
+        let cache = DeviceCache::default();
+        let mut list = devices_list();
+        list.devices.push(Device {
+            id: "plug-1".to_string(),
+            name: "Plug".to_string(),
+            model: "P110".to_string(),
+            device_type: "Plug".to_string(),
+            ip: "192.168.1.10".to_string(),
+            set_capabilities: vec![],
+            get_capabilities: vec![],
+            children: vec![],
+        });
+        cache.record(Ok(list));
+
+        assert!(cache.ensure_listed("192.168.1.10").is_ok());
+    }
+
+    #[test]
+    fn unlisted_ip_is_refused() {
+        let cache = DeviceCache::default();
+        let mut list = devices_list();
+        list.unsupported.push(UnsupportedDevice {
+            ip: "192.168.1.11".to_string(),
+            model: "X100".to_string(),
+        });
+        list.errors.push(DiscoveryError {
+            ip: "192.168.1.255".to_string(),
+            message: "boom".to_string(),
+        });
+        cache.record(Ok(list));
+
+        for ip in ["192.168.1.10", "192.168.1.11", "192.168.1.255"] {
+            assert!(matches!(
+                cache.ensure_listed(ip),
+                Err(TapoMcpError::InvalidParameter { name, .. }) if name == "ip"
+            ));
+        }
+    }
+
+    #[test]
+    fn pending_refuses_every_ip() {
+        let cache = DeviceCache::default();
+
+        assert!(matches!(
+            cache.ensure_listed("192.168.1.10"),
+            Err(TapoMcpError::DiscoveryUnavailable { .. })
+        ));
     }
 
     #[test]

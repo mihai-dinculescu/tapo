@@ -10,6 +10,7 @@ use tracing::field::Empty;
 
 use crate::config::AppConfig;
 use crate::device_locks::DeviceLocks;
+use crate::discovery::DeviceCache;
 use crate::errors::TapoMcpError;
 use crate::telemetry::run_in_span;
 
@@ -57,23 +58,39 @@ const DEVICE_CONTACT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Takes the lock on `ip`, finds the device `id` there and passes it to `contact`.
 ///
+/// Refuses an `ip` that is not the IP address of a device in `devices`, before
+/// anything is contacted, so that a caller cannot point the server at an address
+/// that background discovery did not find a device at.
+///
 /// Gives up once the device has been contacted for longer than the discovery
 /// timeout plus [`DEVICE_CONTACT_TIMEOUT`], so that a device that stops responding
 /// does not hold the lock on `ip`, and through it every tool call, forever.
 pub async fn with_device<T>(
     config: &AppConfig,
+    devices: &DeviceCache,
     locks: &DeviceLocks,
     id: &str,
     ip: &str,
     contact: impl AsyncFnOnce(CheckedDevice) -> Result<T, TapoMcpError>,
 ) -> Result<T, TapoMcpError> {
+    let check_device_span = || {
+        tracing::info_span!(
+            "check_device",
+            otel.status_code = Empty,
+            "error.type" = Empty,
+        )
+    };
+
+    // Checked before the lock is taken, so that a refused call neither waits for
+    // its turn nor adds its `ip` to the locks. It fails inside a `check_device`
+    // span, as any other failed device check does.
+    if let Err(error) = devices.ensure_listed(ip) {
+        return run_in_span(check_device_span(), async { Err(error) }).await;
+    }
+
     let _guard = locks.lock_device(ip).await;
     let limit = Duration::from_secs(config.discovery_timeout) + DEVICE_CONTACT_TIMEOUT;
-    let span = tracing::info_span!(
-        "check_device",
-        otel.status_code = Empty,
-        "error.type" = Empty,
-    );
+    let span = check_device_span();
     // On timeout the tool's device future is dropped here, before `_guard`. A login
     // that discovery has already spawned keeps running until its request ends.
     timeout(limit, async {

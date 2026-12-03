@@ -79,7 +79,7 @@ impl TapoMcp {
         &self,
         Parameters(params): Parameters<GetDeviceStateParams>,
     ) -> Result<CallToolResult, TapoMcpError> {
-        tools::get_device_state(&self.config, &self.locks, params).await
+        tools::get_device_state(&self.config, &self.devices, &self.locks, params).await
     }
 
     #[tool(
@@ -100,7 +100,7 @@ impl TapoMcp {
         &self,
         Parameters(params): Parameters<ControlDeviceParams>,
     ) -> Result<CallToolResult, TapoMcpError> {
-        tools::control_device(&self.config, &self.locks, params).await
+        tools::control_device(&self.config, &self.devices, &self.locks, params).await
     }
 
     #[tool(
@@ -134,7 +134,14 @@ impl TapoMcp {
         &self,
         Parameters(params): Parameters<TakeSnapshotParams>,
     ) -> Result<CallToolResult, TapoMcpError> {
-        tools::take_snapshot(&self.config, &self.locks, &self.snapshots, params).await
+        tools::take_snapshot(
+            &self.config,
+            &self.devices,
+            &self.locks,
+            &self.snapshots,
+            params,
+        )
+        .await
     }
 }
 

@@ -12,6 +12,7 @@ use tracing::field::Empty;
 
 use crate::config::AppConfig;
 use crate::device_locks::DeviceLocks;
+use crate::discovery::DeviceCache;
 use crate::errors::TapoMcpError;
 use crate::json::device_info_json;
 use crate::models::{
@@ -24,6 +25,7 @@ use crate::telemetry::run_in_span;
 
 pub async fn control_device(
     config: &AppConfig,
+    devices: &DeviceCache,
     locks: &DeviceLocks,
     params: ControlDeviceParams,
 ) -> Result<CallToolResult, TapoMcpError> {
@@ -44,8 +46,13 @@ pub async fn control_device(
     // Counted outside the device future, which a timeout drops partway through.
     let mut applied = 0;
     let mut in_flight = None;
-    let device_info =
-        requests::with_device(config, locks, &params.id, &params.ip, async |checked| {
+    let device_info = requests::with_device(
+        config,
+        devices,
+        locks,
+        &params.id,
+        &params.ip,
+        async |checked| {
             // Every capability is checked against the device before any is applied,
             // so one the device lacks fails the call with nothing changed.
             let requests = params
@@ -124,19 +131,20 @@ pub async fn control_device(
                     })
             })
             .await
-        })
-        .await
-        .map_err(|err| match err {
-            TapoMcpError::DeviceTimeout { id, ip, seconds } => TapoMcpError::ControlTimeout {
-                id,
-                ip,
-                seconds,
-                applied,
-                total: count,
-                in_flight,
-            },
-            err => err,
-        })?;
+        },
+    )
+    .await
+    .map_err(|err| match err {
+        TapoMcpError::DeviceTimeout { id, ip, seconds } => TapoMcpError::ControlTimeout {
+            id,
+            ip,
+            seconds,
+            applied,
+            total: count,
+            in_flight,
+        },
+        err => err,
+    })?;
 
     let result = ControlDeviceResult {
         id: params.id,

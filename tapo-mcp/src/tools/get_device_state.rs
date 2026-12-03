@@ -10,6 +10,7 @@ use tracing::field::Empty;
 
 use crate::config::AppConfig;
 use crate::device_locks::DeviceLocks;
+use crate::discovery::DeviceCache;
 use crate::errors::TapoMcpError;
 use crate::json::{self, device_info_json};
 use crate::models::{
@@ -22,6 +23,7 @@ use crate::telemetry::run_in_span;
 
 pub async fn get_device_state(
     config: &AppConfig,
+    devices: &DeviceCache,
     locks: &DeviceLocks,
     params: GetDeviceStateParams,
 ) -> Result<CallToolResult, TapoMcpError> {
@@ -29,67 +31,74 @@ pub async fn get_device_state(
     // Checked before the device is contacted, so that a bad parameter fails fast.
     let read = read_request(params.capability)?;
 
-    let value = requests::with_device(config, locks, &params.id, &params.ip, async |checked| {
-        let span = tracing::info_span!(
-            "get_capability",
-            tapo.capability = capability,
-            otel.status_code = Empty,
-            "error.type" = Empty,
-        );
-        match read {
-            ReadRequest::Detections {
-                start_date_time,
-                end_date_time,
-            } => {
-                run_in_span(
-                    span,
-                    get_detections(
-                        &params.id,
-                        capability,
-                        checked,
-                        start_date_time,
-                        end_date_time,
-                    ),
-                )
-                .await
+    let value = requests::with_device(
+        config,
+        devices,
+        locks,
+        &params.id,
+        &params.ip,
+        async |checked| {
+            let span = tracing::info_span!(
+                "get_capability",
+                tapo.capability = capability,
+                otel.status_code = Empty,
+                "error.type" = Empty,
+            );
+            match read {
+                ReadRequest::Detections {
+                    start_date_time,
+                    end_date_time,
+                } => {
+                    run_in_span(
+                        span,
+                        get_detections(
+                            &params.id,
+                            capability,
+                            checked,
+                            start_date_time,
+                            end_date_time,
+                        ),
+                    )
+                    .await
+                }
+                ReadRequest::DeviceInfo => run_in_span(span, get_device_info(checked)).await,
+                ReadRequest::EnergyData(interval) => {
+                    run_in_span(
+                        span,
+                        get_energy_data(&params.id, capability, checked, interval),
+                    )
+                    .await
+                }
+                ReadRequest::EnergyMeterData => {
+                    run_in_span(span, get_energy_meter_data(&params.id, capability, checked)).await
+                }
+                ReadRequest::PowerData(interval) => {
+                    run_in_span(
+                        span,
+                        get_power_data(&params.id, capability, checked, interval),
+                    )
+                    .await
+                }
+                ReadRequest::TriggerLogs {
+                    page_size,
+                    start_id,
+                } => {
+                    run_in_span(
+                        span,
+                        get_trigger_logs(&params.id, capability, checked, page_size, start_id),
+                    )
+                    .await
+                }
+                ReadRequest::TemperatureHumidityRecords => {
+                    run_in_span(
+                        span,
+                        get_temperature_humidity_records(&params.id, capability, checked),
+                    )
+                    .await
+                }
             }
-            ReadRequest::DeviceInfo => run_in_span(span, get_device_info(checked)).await,
-            ReadRequest::EnergyData(interval) => {
-                run_in_span(
-                    span,
-                    get_energy_data(&params.id, capability, checked, interval),
-                )
-                .await
-            }
-            ReadRequest::EnergyMeterData => {
-                run_in_span(span, get_energy_meter_data(&params.id, capability, checked)).await
-            }
-            ReadRequest::PowerData(interval) => {
-                run_in_span(
-                    span,
-                    get_power_data(&params.id, capability, checked, interval),
-                )
-                .await
-            }
-            ReadRequest::TriggerLogs {
-                page_size,
-                start_id,
-            } => {
-                run_in_span(
-                    span,
-                    get_trigger_logs(&params.id, capability, checked, page_size, start_id),
-                )
-                .await
-            }
-            ReadRequest::TemperatureHumidityRecords => {
-                run_in_span(
-                    span,
-                    get_temperature_humidity_records(&params.id, capability, checked),
-                )
-                .await
-            }
-        }
-    })
+        },
+    )
     .await?;
 
     let content = vec![ContentBlock::text(serde_json::to_string(&value)?)];

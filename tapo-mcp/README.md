@@ -39,6 +39,8 @@ Built on the `tapo` crate and the [rmcp](https://crates.io/crates/rmcp) SDK. Run
 | `control_device`   | Control a device by applying 1 to 12 set capabilities, in order. Checks the count and values, then verifies the device ID matches at the given IP; a capability the device does not support fails before any is applied. Returns the device's state afterwards, read back from the device.                              |
 | `take_snapshot`    | Capture a still JPEG snapshot from a Tapo camera (~640x360), with the device id, capture time and size as text, plus a short-lived link when `TAPO_MCP_PUBLIC_URL` is set (see [Snapshot links](#snapshot-links)). Verifies the device ID matches at the given IP first.                                                |
 
+`get_device_state`, `control_device` and `take_snapshot` only contact the devices under `devices` in the `list_devices` result. An `ip` that is not one of theirs is refused, and nothing is contacted.
+
 ## Resources
 
 | URI              | Description                           |

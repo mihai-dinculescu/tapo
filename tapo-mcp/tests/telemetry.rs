@@ -372,8 +372,8 @@ async fn failing_step_span_has_error_status() {
     let router = router();
     let session_id = open_session(&router).await;
 
-    // Nothing answers discovery on loopback, so the device check fails. Whether it
-    // fails with a discovery error or with the device not found depends on the OS.
+    // No discovery has run, so no device is listed and the device check refuses the IP
+    // address before anything is contacted.
     call_tool(
         &router,
         &session_id,
@@ -396,12 +396,8 @@ async fn failing_step_span_has_error_status() {
         "unexpected status: {:?}",
         span.status
     );
-    assert!(
-        matches!(
-            attr(&span, "error.type").as_deref(),
-            Some("InternalDiscovery" | "DeviceNotFound")
-        ),
-        "unexpected error.type: {:?}",
-        attr(&span, "error.type")
+    assert_eq!(
+        attr(&span, "error.type").as_deref(),
+        Some("DiscoveryUnavailable")
     );
 }
