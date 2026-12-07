@@ -19,7 +19,7 @@ COPY . .
 RUN cargo auditable build --release --locked --package tapo-mcp
 
 # ---- Stage 4: Runtime ----
-FROM gcr.io/distroless/cc-debian13:latest@sha256:e8343d4a7da8bb210df0c3ea29de38bbadbba6c773bed0cd8bde506fca3a5c44 AS runtime
+FROM gcr.io/distroless/cc-debian13:latest@sha256:2ff50a5ca32d33e00b1889977ea63e1baec14ae20cc6e0d4eb7559cf788934a0 AS runtime
 LABEL io.modelcontextprotocol.server.name="io.github.mihai-dinculescu/tapo-mcp"
 COPY --from=builder /app/target/release/tapo-mcp /usr/local/bin/tapo-mcp
 
