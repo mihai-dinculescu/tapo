@@ -1,4 +1,3 @@
-```python
 """Bluetooth setup of a new or factory-reset device Example
 
 The device takes TAPO_USERNAME and TAPO_PASSWORD as its login from then on;
@@ -70,4 +69,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-```
