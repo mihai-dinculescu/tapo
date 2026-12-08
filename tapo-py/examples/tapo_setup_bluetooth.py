@@ -1,13 +1,18 @@
+```python
 """Bluetooth setup of a new or factory-reset device Example
 
 The device takes TAPO_USERNAME and TAPO_PASSWORD as its login from then on;
 they need not be those of a TP-Link account.
+
+WIFI_SECURITY is optional. It is only needed when connecting to a hidden SSID.
+Supported values: NONE, Wep, WpaPsk, Wpa2Psk, Wpa3Sae.
 """
 
 import asyncio
+import os
 from zoneinfo import ZoneInfo
 
-from tapo import ApiClient
+from tapo import ApiClient, WifiSecurity
 
 from common import require_env_vars
 
@@ -36,13 +41,33 @@ async def main():
         print(f"Network: {network.to_dict()}")
 
     network = next((network for network in networks if network.ssid == wifi_ssid), None)
-    if network is None:
-        raise RuntimeError(f"The device does not see the Wi-Fi network {wifi_ssid}")
+
+    if network is not None:
+        security = network.security
+    else:
+        wifi_security = os.getenv("WIFI_SECURITY")
+        if wifi_security is None:
+            raise RuntimeError(
+                f"The device does not see the Wi-Fi network {wifi_ssid}. "
+                "If this is a hidden SSID, set WIFI_SECURITY to its security type."
+            )
+
+        try:
+            security = getattr(WifiSecurity, wifi_security)
+        except AttributeError:
+            raise RuntimeError(
+                f"Invalid WIFI_SECURITY value: {wifi_security}. "
+                "Supported values: NONE, Wep, WpaPsk, Wpa2Psk, Wpa3Sae."
+            ) from None
+
+        if security == WifiSecurity.Unknown:
+            raise RuntimeError("WIFI_SECURITY cannot be Unknown")
 
     print(f"Joining {wifi_ssid}...")
-    result = await setup.join_wifi(wifi_ssid, wifi_password, network.security, ZoneInfo(timezone))
+    result = await setup.join_wifi(wifi_ssid, wifi_password, security, ZoneInfo(timezone))
     print(f"Join result: {result}. Discover the device on {wifi_ssid}.")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+```
