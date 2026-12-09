@@ -23,6 +23,13 @@ pub fn require_env_vars<const N: usize>(names: [&str; N]) -> Result<[String; N],
     Ok(names.map(|name| env::var(name).expect("checked present above")))
 }
 
+/// Reads the given optional environment variables, returning their values in
+/// order, with `None` for each one that is not set.
+#[allow(dead_code)]
+pub fn optional_env_vars<const N: usize>(names: [&str; N]) -> [Option<String>; N] {
+    names.map(|name| env::var(name).ok())
+}
+
 pub fn setup_logger() {
     let filters = env::var("RUST_LOG").unwrap_or_else(|_| "tapo=info".to_string());
 

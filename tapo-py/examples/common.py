@@ -15,3 +15,11 @@ def require_env_vars(*names: str) -> list[str]:
         sys.exit(f"missing required environment variable(s): {', '.join(missing)}")
 
     return [os.environ[name] for name in names]
+
+
+def optional_env_vars(*names: str) -> list[str | None]:
+    """Read the given optional environment variables, returning their values in order.
+
+    The value is `None` for each one that is not set.
+    """
+    return [os.getenv(name) for name in names]

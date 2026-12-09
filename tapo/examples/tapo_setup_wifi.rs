@@ -3,10 +3,12 @@
 /// Join the device's setup network (e.g. `Tapo_Plug_999F`) first. The device
 /// takes TAPO_USERNAME and TAPO_PASSWORD as its login from then on; they need
 /// not be those of a TP-Link account.
-use std::env;
-
+///
+/// WIFI_SECURITY is only needed for a hidden network, which the device's scan
+/// does not list. It is one of None, Wep, WpaPsk, Wpa2Psk or Wpa3Sae.
 use log::info;
 use tapo::ApiClient;
+use tapo::responses::WifiSecurity;
 
 mod common;
 
@@ -27,7 +29,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "WIFI_PASSWORD",
         "TIMEZONE",
     ])?;
-    let ip_address = env::var("IP_ADDRESS").unwrap_or_else(|_| "192.168.0.1".to_string());
+    let [ip_address, wifi_security] = common::optional_env_vars(["IP_ADDRESS", "WIFI_SECURITY"]);
+    let ip_address = ip_address.unwrap_or_else(|| "192.168.0.1".to_string());
+    let wifi_security = wifi_security
+        .map(|wifi_security| match wifi_security.as_str() {
+            "None" => Ok(WifiSecurity::None),
+            "Wep" => Ok(WifiSecurity::Wep),
+            "WpaPsk" => Ok(WifiSecurity::WpaPsk),
+            "Wpa2Psk" => Ok(WifiSecurity::Wpa2Psk),
+            "Wpa3Sae" => Ok(WifiSecurity::Wpa3Sae),
+            other => Err(format!(
+                "WIFI_SECURITY must be one of None, Wep, WpaPsk, Wpa2Psk or Wpa3Sae, not {other}"
+            )),
+        })
+        .transpose()?;
     let timezone: chrono_tz::Tz = timezone.parse()?;
 
     let setup = ApiClient::new(tapo_username, tapo_password)
@@ -43,14 +58,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         info!("Network: {network:?}");
     }
 
-    let network = networks
+    let security = networks
         .iter()
         .find(|network| network.ssid == wifi_ssid)
-        .ok_or_else(|| format!("The device does not see the Wi-Fi network {wifi_ssid}"))?;
+        .map(|network| network.security)
+        .or(wifi_security)
+        .ok_or_else(|| {
+            format!(
+                "The device does not see the Wi-Fi network {wifi_ssid}. If it is a hidden \
+                 network, set WIFI_SECURITY to its security type."
+            )
+        })?;
 
     info!("Joining {wifi_ssid}...");
     let result = setup
-        .join_wifi(&wifi_ssid, wifi_password, network.security, timezone)
+        .join_wifi(&wifi_ssid, wifi_password, security, timezone)
         .await?;
     info!("Join result: {result:?}. Reconnect to {wifi_ssid} and discover the device there.");
 
