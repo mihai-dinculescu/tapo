@@ -26,7 +26,7 @@ requires-python = ">=3.11"
 dependencies = ["tzdata"]
 
 [dependency-groups]
-dev = ["maturin>=1.16.0,<2.0", "black>=26.10.1,<27.0", "mypy>=2.4.1"]
+dev = ["maturin>=1.16.0,<2.0", "black>=26.12.0,<27.0", "mypy>=2.4.1"]
 
 [project.urls]
 Author = "https://mihai.dinculescu.dev"
