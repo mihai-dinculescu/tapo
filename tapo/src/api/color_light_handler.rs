@@ -1,6 +1,8 @@
 use crate::error::Error;
-use crate::requests::{Color, ColorLightSetDeviceInfoParams};
-use crate::responses::{DeviceInfoColorLightResult, DeviceUsageEnergyMonitoringResult};
+use crate::requests::{Color, ColorLightSetDeviceInfoParams, LightTransitionParams};
+use crate::responses::{
+    DeviceInfoColorLightResult, DeviceUsageEnergyMonitoringResult, LightTransitionResult,
+};
 
 tapo_handler! {
     /// Handler for the [L430C](https://www.tapo.com/en/search/?q=L430C),
@@ -89,5 +91,34 @@ impl ColorLightHandler {
             .color_temperature(color_temperature)
             .send(self)
             .await
+    }
+
+    /// Returns the *light transition* settings ("Light On/Off Gradually" and
+    /// "Smooth Transition" in the Tapo app) as [`LightTransitionResult`].
+    pub async fn get_light_transition(&self) -> Result<LightTransitionResult, Error> {
+        self.client.read().await.get_light_transition().await
+    }
+
+    /// Configures the *light transition* settings ("Light On/Off Gradually" and
+    /// "Smooth Transition" in the Tapo app).
+    ///
+    /// # Example
+    ///
+    /// ```rust,no_run
+    /// # use tapo::ApiClient;
+    /// # use tapo::requests::LightTransitionParams;
+    /// # #[tokio::main]
+    /// # async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// # let device = ApiClient::new("tapo-username@example.com", "tapo-password")
+    /// #     .l530("192.168.1.100")
+    /// #     .await?;
+    /// device
+    ///     .set_light_transition(LightTransitionParams::new().with_change_state(true))
+    ///     .await?;
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn set_light_transition(&self, params: LightTransitionParams) -> Result<(), Error> {
+        self.client.read().await.set_light_transition(params).await
     }
 }

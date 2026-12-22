@@ -9,9 +9,9 @@ use pyo3::prelude::*;
 use pyo3_log::{Caching, Logger};
 
 use tapo::requests::{
-    AlarmRingtone, AlarmVolume, Color, DaysOfWeek, LightingEffect, LightingEffectPreset,
-    LightingEffectType, ScheduleRule, ScheduleTime, SegmentEffect, SegmentEffectPreset,
-    SegmentEffectType,
+    AlarmRingtone, AlarmVolume, Color, DaysOfWeek, LightTransitionParams, LightingEffect,
+    LightingEffectPreset, LightingEffectType, ScheduleRule, ScheduleTime, SegmentEffect,
+    SegmentEffectPreset, SegmentEffectType,
 };
 use tapo::responses::{
     AiCameraSupport, AutoOffStatus, ChargingStatus, ChildDeviceComponentList, ColorLightState,
@@ -23,15 +23,15 @@ use tapo::responses::{
     DeviceInfoPlugResult, DeviceInfoPowerStripResult, DeviceInfoRgbLightStripResult,
     DeviceInfoRgbicLightStripResult, DeviceUsageEnergyMonitoringResult, DeviceUsageResult,
     EnergyDataIntervalResult, EnergyDataResult, EnergyMeterDataResult, EnergyUsageResult,
-    IrRemoteKey, IrRemoteResult, KE100Result, LightingEffectSummary, OtherResult,
-    OvercurrentStatus, OverheatStatus, PlugState, PowerDataIntervalResult, PowerDataResult,
-    PowerProtectionStatus, PowerState, PowerStripPlugEnergyMonitoringResult, PowerStripPlugResult,
-    Preset, RecordingDateHubResult, RecordingDownloadResult, RgbLightStripState,
-    RgbicLightStripState, RtspStreamUrl, S200Result, S200RotationParams, S210Result,
-    ScheduleRuleResult, Snapshot, Status, T31XResult, T100Event, T100Result, T110Event, T110Result,
-    T300Event, T300Result, TemperatureHumidityRecord, TemperatureHumidityRecords, TemperatureUnit,
-    TemperatureUnitKE100, Timer, TimezoneResult, UsageByPeriodResult, WaterLeakStatus,
-    WifiJoinResult, WifiNetwork, WifiSecurity,
+    IrRemoteKey, IrRemoteResult, KE100Result, LightTransitionState, LightingEffectSummary,
+    OtherResult, OvercurrentStatus, OverheatStatus, PlugState, PowerDataIntervalResult,
+    PowerDataResult, PowerProtectionStatus, PowerState, PowerStripPlugEnergyMonitoringResult,
+    PowerStripPlugResult, Preset, RecordingDateHubResult, RecordingDownloadResult,
+    RgbLightStripState, RgbicLightStripState, RtspStreamUrl, S200Result, S200RotationParams,
+    S210Result, ScheduleRuleResult, Snapshot, Status, T31XResult, T100Event, T100Result, T110Event,
+    T110Result, T300Event, T300Result, TemperatureHumidityRecord, TemperatureHumidityRecords,
+    TemperatureUnit, TemperatureUnitKE100, Timer, TimezoneResult, UsageByPeriodResult,
+    WaterLeakStatus, WifiJoinResult, WifiNetwork, WifiSecurity,
 };
 use tapo::{BluetoothSetupDevice, DeviceType, DiscoveryRawResult};
 
@@ -51,9 +51,9 @@ use requests::{
 use responses::{
     PyBackupWifi, PyCloudConnectionStateResult, PyCloudConnectionStatus, PyDetectionResult,
     PyFirmwareUpdateStateResult, PyFirmwareUpdateStatus, PyGeneralDeviceHubResult,
-    PyLatestFirmwareResult, PyRecordingHubResult, PyRecordingType, PyS200Event, PyS200Log,
-    PyT100Log, PyT110Log, PyT300Log, TriggerLogsS200Result, TriggerLogsT100Result,
-    TriggerLogsT110Result, TriggerLogsT300Result,
+    PyLatestFirmwareResult, PyLightTransitionResult, PyRecordingHubResult, PyRecordingType,
+    PyS200Event, PyS200Log, PyT100Log, PyT110Log, PyT300Log, TriggerLogsS200Result,
+    TriggerLogsT100Result, TriggerLogsT110Result, TriggerLogsT300Result,
 };
 
 #[pymodule]
@@ -87,6 +87,7 @@ fn tapo_py(py: Python, module: &Bound<'_, PyModule>) -> PyResult<()> {
 
 fn register_requests(module: &Bound<'_, PyModule>) -> Result<(), PyErr> {
     module.add_class::<Color>()?;
+    module.add_class::<LightTransitionParams>()?;
     module.add_class::<LightingEffect>()?;
     module.add_class::<LightingEffectPreset>()?;
     module.add_class::<LightingEffectType>()?;
@@ -207,6 +208,8 @@ fn register_responses(module: &Bound<'_, PyModule>) -> Result<(), PyErr> {
     module.add_class::<DeviceInfoColorLightResult>()?;
     module.add_class::<DefaultColorLightState>()?;
     module.add_class::<ColorLightState>()?;
+    module.add_class::<LightTransitionState>()?;
+    module.add_class::<PyLightTransitionResult>()?;
 
     // device info: rgb light strip
     module.add_class::<DeviceInfoRgbLightStripResult>()?;
