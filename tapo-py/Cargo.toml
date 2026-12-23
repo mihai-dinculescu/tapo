@@ -2,7 +2,7 @@
 name = "tapo-py"
 version = "0.8.10"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 publish = false
 
 [lib]
