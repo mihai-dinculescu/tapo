@@ -2,11 +2,12 @@ use std::ops::Deref;
 
 use pyo3::prelude::*;
 use tapo::ColorLightHandler;
-use tapo::requests::Color;
+use tapo::requests::{Color, LightTransitionParams};
 use tapo::responses::{DeviceInfoColorLightResult, DeviceUsageEnergyMonitoringResult};
 
 use crate::call_handler_method;
 use crate::requests::PyColorLightSetDeviceInfoParams;
+use crate::responses::PyLightTransitionResult;
 
 py_handler! {
     PyColorLightHandler(ColorLightHandler, DeviceInfoColorLightResult),
@@ -56,6 +57,24 @@ impl PyColorLightHandler {
             handler.read().await.deref(),
             ColorLightHandler::set_color_temperature,
             color_temperature
+        )
+    }
+
+    pub async fn get_light_transition(&self) -> PyResult<PyLightTransitionResult> {
+        let handler = self.inner.clone();
+        let result = call_handler_method!(
+            handler.read().await.deref(),
+            ColorLightHandler::get_light_transition
+        )?;
+        Ok(result.into())
+    }
+
+    pub async fn set_light_transition(&self, params: LightTransitionParams) -> PyResult<()> {
+        let handler = self.inner.clone();
+        call_handler_method!(
+            handler.read().await.deref(),
+            ColorLightHandler::set_light_transition,
+            params
         )
     }
 }

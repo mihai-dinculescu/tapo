@@ -14,9 +14,10 @@ use crate::error::{Error, TapoResponseError};
 use crate::requests::{
     AddTimerParams, ControlChildParams, DeviceRebootParams, EmptyObjectParams, EmptyParams,
     EnergyDataInterval, GetChildDeviceListParams, GetEnergyDataParams, GetPowerDataParams,
-    GetScheduleRulesParams, GetWirelessScanInfoParams, LightingEffect, MultipleRequestParams,
-    PlayAlarmParams, PowerDataInterval, RemoveScheduleRulesParams, RemoveTimersParams,
-    ScheduleRule, ScheduleRuleRaw, SegmentEffect, SetQsInfoParams, SmartCamControlChildParams,
+    GetScheduleRulesParams, GetWirelessScanInfoParams, LightTransitionParams, LightingEffect,
+    MultipleRequestParams, PlayAlarmParams, PowerDataInterval, RemoveScheduleRulesParams,
+    RemoveTimersParams, ScheduleRule, ScheduleRuleRaw, SegmentEffect,
+    SetOnOffGraduallyInfoParamsRaw, SetQsInfoParams, SmartCamControlChildParams,
     SmartCamGetChildDeviceListParams, SmartCamGetDeviceInfoParams,
     SmartCamSearchDetectionListParams, TapoParams, TapoRequest,
 };
@@ -25,12 +26,12 @@ use crate::responses::{
     CloudConnectionStateResultRaw, ControlChildResult, CurrentPowerResult, DecodableResultExt,
     DetectionListResultRaw, DetectionResult, EnergyDataResult, EnergyDataResultRaw,
     EnergyMeterDataResult, EnergyUsageResult, FirmwareUpdateStateResult,
-    FirmwareUpdateStateResultRaw, LatestFirmwareResult, LatestFirmwareResultRaw, PowerDataResult,
-    PowerDataResultRaw, PowerState, RecordingDownloadResult, ScheduleRuleListResultRaw,
-    ScheduleRuleResult, SmartCamControlChildResult, TapoMultipleResponse, TapoResponseExt,
-    TapoResult, Timer, TimerListResultRaw, TimezoneResult, TimezoneResultRaw,
-    WifiConnStatusResultRaw, WifiJoinResult, WifiNetwork, WifiScanResultRaw, WifiSecurity,
-    validate_response,
+    FirmwareUpdateStateResultRaw, LatestFirmwareResult, LatestFirmwareResultRaw,
+    LightTransitionResult, OnOffGraduallyInfoResultRaw, PowerDataResult, PowerDataResultRaw,
+    PowerState, RecordingDownloadResult, ScheduleRuleListResultRaw, ScheduleRuleResult,
+    SmartCamControlChildResult, TapoMultipleResponse, TapoResponseExt, TapoResult, Timer,
+    TimerListResultRaw, TimezoneResult, TimezoneResultRaw, WifiConnStatusResultRaw, WifiJoinResult,
+    WifiNetwork, WifiScanResultRaw, WifiSecurity, validate_response,
 };
 use crate::utils::unix_timestamp_seconds;
 
@@ -1947,6 +1948,37 @@ impl ApiClient {
             .await?
             .ok_or_else(|| Error::Tapo(TapoResponseError::EmptyResult))
             .map(Into::into)
+    }
+
+    pub(crate) async fn get_light_transition(&self) -> Result<LightTransitionResult, Error> {
+        debug!("Get Light transition...");
+        let request = TapoRequest::GetOnOffGraduallyInfo(TapoParams::new(EmptyObjectParams {}));
+
+        let raw = self
+            .protocol()?
+            .execute_request::<OnOffGraduallyInfoResultRaw>(request)
+            .await?
+            .ok_or_else(|| Error::Tapo(TapoResponseError::EmptyResult))?;
+
+        Ok(raw.into())
+    }
+
+    pub(crate) async fn set_light_transition(
+        &self,
+        params: LightTransitionParams,
+    ) -> Result<(), Error> {
+        params.validate()?;
+        debug!("Light transition will change to: {params:?}");
+
+        let request = TapoRequest::SetOnOffGraduallyInfo(TapoParams::new(
+            SetOnOffGraduallyInfoParamsRaw::from(&params),
+        ));
+
+        self.protocol()?
+            .execute_request::<serde_json::Value>(request)
+            .await?;
+
+        Ok(())
     }
 
     pub(crate) async fn set_lighting_effect(

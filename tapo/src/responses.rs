@@ -18,6 +18,7 @@ mod energy_meter_data_result;
 mod energy_usage_result;
 mod firmware_update_state_result;
 mod latest_firmware_result;
+mod light_transition_result;
 mod power_data_result;
 mod power_state;
 mod preset;
@@ -50,6 +51,7 @@ pub use energy_meter_data_result::*;
 pub use energy_usage_result::*;
 pub use firmware_update_state_result::*;
 pub use latest_firmware_result::*;
+pub use light_transition_result::{LightTransitionResult, LightTransitionState};
 pub use power_data_result::*;
 pub use power_state::*;
 pub use preset::*;
@@ -63,6 +65,7 @@ pub use wifi_scan_result::*;
 
 pub(crate) use control_child_result::*;
 pub(crate) use decodable_result_ext::*;
+pub(crate) use light_transition_result::OnOffGraduallyInfoResultRaw;
 #[cfg(feature = "debug")]
 pub(crate) use supported_alarm_type_list_result::*;
 pub(crate) use tapo_response::*;

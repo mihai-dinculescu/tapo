@@ -3,8 +3,12 @@ from tapo.device_handler_ext import DeviceHandlerExt
 from tapo.device_management_ext import DeviceManagementExt
 from tapo.firmware_ext import FirmwareExt
 from tapo.on_off_ext import OnOffExt
-from tapo.requests import Color, ColorLightSetDeviceInfoParams
-from tapo.responses import DeviceInfoColorLightResult, DeviceUsageEnergyMonitoringResult
+from tapo.requests import Color, ColorLightSetDeviceInfoParams, LightTransitionParams
+from tapo.responses import (
+    DeviceInfoColorLightResult,
+    DeviceUsageEnergyMonitoringResult,
+    LightTransitionResult,
+)
 
 class ColorLightHandler(DeviceHandlerExt, OnOffExt, DeviceManagementExt, FirmwareExt, DebugExt):
     """Handler for the [L430C](https://www.tapo.com/en/search/?q=L430C),
@@ -75,4 +79,20 @@ class ColorLightHandler(DeviceHandlerExt, OnOffExt, DeviceManagementExt, Firmwar
 
         Args:
             color_temperature (int): between 2500 and 6500
+        """
+
+    async def get_light_transition(self) -> LightTransitionResult:
+        """Returns the *light transition* settings ("Light On/Off Gradually"
+        and "Smooth Transition" in the Tapo app) as `LightTransitionResult`.
+
+        Returns:
+            LightTransitionResult: Current gradual transition settings.
+        """
+
+    async def set_light_transition(self, params: LightTransitionParams) -> None:
+        """Configures the *light transition* settings ("Light On/Off Gradually"
+        and "Smooth Transition" in the Tapo app).
+
+        Args:
+            params (LightTransitionParams): Transition settings to apply.
         """

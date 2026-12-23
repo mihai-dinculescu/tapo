@@ -7,12 +7,13 @@ use super::{
     GetEnergyDataParams, GetPowerDataParams, GetScheduleRulesParams, GetTriggerLogsParams,
     GetWirelessScanInfoParams, LightingEffect, MultipleRequestParams, PlayAlarmParams,
     RemoveScheduleRulesParams, RemoveTimersParams, ScheduleRuleRaw, SecurePassthroughParams,
-    SegmentEffect, SendIrCmdByIdParams, SetQsInfoParams, SmartCamAddMotorPositionParams,
-    SmartCamControlChildParams, SmartCamDeletePresetParams, SmartCamGetChildDeviceListParams,
-    SmartCamGetDeviceInfoParams, SmartCamGetGeneralDeviceListParams, SmartCamGetPresetConfigParams,
-    SmartCamGetTimezoneParams, SmartCamMotorMoveParams, SmartCamMotorMoveToPresetParams,
-    SmartCamRebootDeviceParams, SmartCamSearchDateWithVideoParams,
-    SmartCamSearchDetectionListParams, SmartCamSearchVideoWithUtcParams, SmartCamSoftResetParams,
+    SegmentEffect, SendIrCmdByIdParams, SetOnOffGraduallyInfoParamsRaw, SetQsInfoParams,
+    SmartCamAddMotorPositionParams, SmartCamControlChildParams, SmartCamDeletePresetParams,
+    SmartCamGetChildDeviceListParams, SmartCamGetDeviceInfoParams,
+    SmartCamGetGeneralDeviceListParams, SmartCamGetPresetConfigParams, SmartCamGetTimezoneParams,
+    SmartCamMotorMoveParams, SmartCamMotorMoveToPresetParams, SmartCamRebootDeviceParams,
+    SmartCamSearchDateWithVideoParams, SmartCamSearchDetectionListParams,
+    SmartCamSearchVideoWithUtcParams, SmartCamSoftResetParams,
 };
 
 #[cfg(feature = "debug")]
@@ -28,6 +29,8 @@ pub(crate) enum TapoRequest {
     #[serde(rename = "securePassthrough")]
     SecurePassthrough(TapoParams<SecurePassthroughParams>),
     SetDeviceInfo(Box<TapoParams<serde_json::Value>>),
+    GetOnOffGraduallyInfo(TapoParams<EmptyObjectParams>),
+    SetOnOffGraduallyInfo(TapoParams<SetOnOffGraduallyInfoParamsRaw>),
     SetLightingEffect(Box<TapoParams<LightingEffect>>),
     ApplySegmentEffectRule(Box<TapoParams<SegmentEffect>>),
     DeviceReset(TapoParams<EmptyParams>),
